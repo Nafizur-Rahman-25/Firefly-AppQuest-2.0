@@ -1,0 +1,25 @@
+{
+  "name": "firefly",
+  "version": "1.0.0",
+  "description": "Firefly — Collective Situational Intelligence & Autonomous Crisis Response Network powered by Multi-Agent AI and Banglalink AppLink",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "appquest",
+    "banglalink-applink",
+    "agentic-ai",
+    "situational-intelligence",
+    "bangladesh"
+  ],
+  "author": "Team Retro Reboot (CUET)",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firefly — All-Bangladesh Situational Intelligence Network</title>
+  <link rel="icon" type="image/png" href="/beetle.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, rgba(2, 6, 23, 0.56) 0%, rgba(15, 23, 42, 0.48) 100%), url('/back.jpg');
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --nav-bg: rgba(2, 6, 23, 0.58);
+      --panel-bg: rgba(15, 23, 42, 0.68);
+      --panel-border: rgba(56, 189, 248, 0.28);
+      --card-bg: rgba(15, 23, 42, 0.78);
+      --subcard-bg: rgba(2, 6, 23, 0.65);
+      --card-border: rgba(56, 189, 248, 0.22);
+      --input-bg: rgba(15, 23, 42, 0.85);
+      --input-border: #334155;
+      --heading-strong: #ffffff;
+    }
+
+    html[data-theme="light"] {
+      --bg-grad: linear-gradient(135deg, rgba(255, 255, 255, 0.38) 0%, rgba(240, 249, 255, 0.30) 100%), url('/back.jpg');
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --nav-bg: rgba(255, 255, 255, 0.64);
+      --panel-bg: rgba(255, 255, 255, 0.68);
+      --panel-border: rgba(14, 165, 233, 0.35);
+      --card-bg: rgba(255, 255, 255, 0.80);
+      --subcard-bg: rgba(241, 245, 249, 0.75);
+      --card-border: rgba(148, 163, 184, 0.6);
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --input-border: #cbd5e1;
+      --heading-strong: #0f172a;
+    }
+
+    body {
+      background: var(--bg-grad);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .theme-nav {
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .theme-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+    }
+
+    .theme-subcard {
+      background: var(--subcard-bg);
+      border: 1px solid var(--card-border);
+    }
+
+    .theme-input {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-main);
+    }
+
+    .theme-heading { color: var(--heading-strong); }
+    .theme-muted { color: var(--text-muted); }
+
+    .leaflet-container {
+      background: #e2e8f0;
+      border-radius: 1rem;
+    }
+
+    .pulse-dot {
+      animation: pulseRing 1.8s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 1; }
+      70% { transform: scale(1.25); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 1; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(14, 165, 233, 0.4); border-radius: 999px; }
+  </style>
+</head>
+
+<body class="min-h-screen">
+  <!-- TOP COMMAND NAVBAR -->
+  <header class="sticky top-0 z-40 theme-nav border-b border-cyan-500/25 px-4 sm:px-6 py-2.5">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- BORDERLESS TRANSPARENT BEETLE LOGO + LARGER FIREFLY TITLE -->
+        <img src="/beetle.png" alt="Firefly" class="w-14 h-14 object-contain drop-shadow-[0_0_12px_rgba(251,191,36,0.6)] flex-shrink-0" />
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-wide theme-heading leading-none">Firefly</h1>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>
+              <span data-i18n="agentsOnline">5 AGENTS • 8 DIVISIONS</span>
+            </span>
+          </div>
+          <p class="text-xs theme-muted mt-0.5" data-i18n="subtitle">Every Signal Lights the Way • All-Bangladesh Safety Network</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openModal('archModal')" data-i18n="howBtn"
+          class="px-3 py-1.5 rounded-xl text-xs font-extrabold theme-card hover:border-cyan-400 transition">
+          ℹ️ How It Works
+        </button>
+        <button id="langToggleBtn" onclick="toggleLang()"
+          class="px-3 py-1.5 rounded-xl text-xs font-extrabold theme-card hover:border-cyan-400 transition flex items-center gap-1.5">
+          <span id="langIcon">🇧🇩</span> <span id="langLabel">বাংলা</span>
+        </button>
+        <button id="themeToggleBtn" onclick="toggleTheme()"
+          class="px-3 py-1.5 rounded-xl text-xs font-extrabold theme-card hover:border-amber-400 transition flex items-center gap-1.5">
+          <span id="themeIcon">☀️</span> <span id="themeLabel">Light</span>
+        </button>
+
+        <span id="proBadge" class="px-3 py-1 rounded-full text-xs font-bold theme-card">Citizen Free</span>
+        <input id="phoneInput" type="text" value="8801955272475" placeholder="88019XXXXXXXX"
+          class="px-3 py-1.5 rounded-xl theme-input text-xs sm:text-sm w-36 focus:outline-none focus:border-cyan-400" />
+        <button id="proBtn" onclick="handleProAction()"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 hover:opacity-95 shadow">
+          Verify &amp; Pro (OTP)
+        </button>
+        <button onclick="triggerCaasPack()" data-i18n="caasBtn"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 hover:opacity-95 shadow">
+          ⚡ Priority Pack (CaaS ৳5)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 space-y-4">
+    <!-- ONE-TAP VISUAL EASY REPORT BAR (FOR EVERYONE — EDUCATED & NON-EDUCATED) -->
+    <section class="glass-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs sm:text-sm font-extrabold text-amber-400 mr-1" data-i18n="easyTitle">🆘 1-Tap Easy Report:</span>
+        <button onclick="quickVisualReport('Flooding')" data-i18n="easyFlood"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-400 border border-cyan-400/40 transition">
+          🌊 Flood / পানি
+        </button>
+        <button onclick="quickVisualReport('Fire / Smoke')" data-i18n="easyFire"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-500/20 hover:bg-rose-500/35 text-rose-400 border border-rose-400/40 transition">
+          🔥 Fire / আগুন
+        </button>
+        <button onclick="quickVisualReport('Road Block')" data-i18n="easyRoad"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-500/20 hover:bg-amber-500/35 text-amber-400 border border-amber-400/40 transition">
+          🚑 Road Block / জ্যাম
+        </button>
+        <button onclick="quickVisualReport('Power Outage')" data-i18n="easyPower"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-purple-500/20 hover:bg-purple-500/35 text-purple-300 border border-purple-400/40 transition">
+          ⚡ Power / বিদ্যুৎ
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openModal('ussdModal')" data-i18n="ussdBtn"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow">
+          📟 Offline USSD (*789#)
+        </button>
+        <button onclick="openModal('reportModal')" data-i18n="reportBtn"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-500 hover:bg-indigo-400 text-white shadow">
+          + Detailed Report
+        </button>
+      </div>
+    </section>
+
+    <!-- DEMO SIMULATOR BAR -->
+    <section class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-500 mr-1" data-i18n="simTitle">🎬 Crisis Simulator:</span>
+        <button onclick="runSimulation('nationwide_monsoon')" data-i18n="simAllBd"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-500 border border-emerald-500/35 transition">
+          🇧🇩 All-BD Monsoon Surge
+        </button>
+        <button onclick="runSimulation('flash_flood')" data-i18n="simCtg"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/30 text-rose-500 border border-rose-500/35 transition">
+          🌊 Flash Flood Cascade
+        </button>
+        <button onclick="runSimulation('corridor_block')" data-i18n="simDhk"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/30 text-amber-600 dark:text-amber-300 border border-amber-500/35 transition">
+          🚑 Emergency Corridor Block
+        </button>
+        <button onclick="runSimulation('fire_grid')" data-i18n="simFire"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-500/15 hover:bg-orange-500/30 text-orange-600 dark:text-orange-300 border border-orange-500/35 transition">
+          🔥 Fire &amp; Grid Cascade
+        </button>
+        <button onclick="resetSystem()" data-i18n="resetBtn"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold theme-card hover:border-cyan-400 transition">
+          ↺ Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- TELEMETRY KPI STRIP -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="text-[11px] theme-muted font-semibold" data-i18n="kpi1">Signals Processed</div>
+        <div id="kpiSignals" class="text-2xl font-black text-cyan-500 mt-0.5">0</div>
+        <div class="text-[10px] theme-muted" data-i18n="kpi1Sub">Multi-source ingestion</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="text-[11px] theme-muted font-semibold" data-i18n="kpi2">Active Incidents</div>
+        <div id="kpiIncidents" class="text-2xl font-black text-rose-500 mt-0.5">0</div>
+        <div class="text-[10px] theme-muted" data-i18n="kpi2Sub">Auto-clustered zones</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="text-[11px] theme-muted font-semibold" data-i18n="kpi3">Offline USSD Reports</div>
+        <div id="kpiUssd" class="text-2xl font-black text-emerald-500 mt-0.5">0</div>
+        <div class="text-[10px] theme-muted" data-i18n="kpi3Sub">Zero-internet button phones</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="text-[11px] theme-muted font-semibold" data-i18n="kpi4">AppLink SMS Sent</div>
+        <div id="kpiSms" class="text-2xl font-black text-amber-500 mt-0.5">0</div>
+        <div class="text-[10px] theme-muted" data-i18n="kpi4Sub">Geo-fenced alerts</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="text-[11px] theme-muted font-semibold" data-i18n="kpi5">Spam/Dups Filtered</div>
+        <div id="kpiDups" class="text-2xl font-black text-purple-500 mt-0.5">0</div>
+        <div class="text-[10px] theme-muted" data-i18n="kpi5Sub">AI Verification Agent</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="text-[11px] theme-muted font-semibold" data-i18n="kpi6">CaaS Revenue</div>
+        <div id="kpiCaas" class="text-2xl font-black text-teal-500 mt-0.5">৳0</div>
+        <div class="text-[10px] theme-muted" data-i18n="kpi6Sub">Micro-billing active</div>
+      </div>
+    </section>
+
+    <!-- 3-COLUMN MISSION CONTROL -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- LEFT: INCIDENTS & CASCADE PREDICTIONS -->
+      <div class="lg:col-span-4 glass-panel rounded-2xl p-4 flex flex-col max-h-[680px]">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-rose-500" data-i18n="incHeader">🚨 Emerging Incidents</h2>
+          <span id="weatherPill" class="text-[11px] px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-500 border border-cyan-500/30 font-bold">42mm/h</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <select id="divisionFilter" onchange="renderIncidents()" class="px-2.5 py-1.5 rounded-xl theme-input text-xs font-bold">
+            <option value="ALL">🇧🇩 All 8 Divisions</option>
+            <option value="Dhaka">Dhaka</option>
+            <option value="Chattogram">Chattogram</option>
+            <option value="Rajshahi">Rajshahi</option>
+            <option value="Khulna">Khulna</option>
+            <option value="Sylhet">Sylhet</option>
+            <option value="Barishal">Barishal</option>
+            <option value="Rangpur">Rangpur</option>
+            <option value="Mymensingh">Mymensingh</option>
+          </select>
+          <select id="severityFilter" onchange="renderIncidents()" class="px-2.5 py-1.5 rounded-xl theme-input text-xs font-bold">
+            <option value="ALL">All Severities</option>
+            <option value="Critical">🔴 Critical</option>
+            <option value="High">🟠 High</option>
+            <option value="Moderate">🔵 Moderate</option>
+          </select>
+        </div>
+
+        <div id="incidentList" class="space-y-3 overflow-y-auto pr-1 flex-1"></div>
+      </div>
+
+      <!-- CENTER: LIVE GEOSPATIAL MAP (ALL 8 DIVISIONS) -->
+      <div class="lg:col-span-5 glass-panel rounded-2xl p-4 flex flex-col">
+        <div class="space-y-2 mb-3">
+          <div>
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-cyan-500" data-i18n="mapHeader">🗺️ Live All-BD Map</h2>
+            <p class="text-[11px] theme-muted" data-i18n="mapSub">Click anywhere on map to report • Green dashed = AI Safe Bypass</p>
+          </div>
+          <!-- 8 DIVISION SELECTOR CHIPS -->
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="focusCity('all_bd')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-cyan-500/20 text-cyan-500 border border-cyan-500/40" data-i18n="allBdBtn">🇧🇩 All BD</button>
+            <button onclick="focusCity('dhaka')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Dhaka</button>
+            <button onclick="focusCity('chattogram')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Chattogram</button>
+            <button onclick="focusCity('rajshahi')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Rajshahi</button>
+            <button onclick="focusCity('khulna')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Khulna</button>
+            <button onclick="focusCity('sylhet')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Sylhet</button>
+            <button onclick="focusCity('barishal')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Barishal</button>
+            <button onclick="focusCity('rangpur')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Rangpur</button>
+            <button onclick="focusCity('mymensingh')" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-card hover:border-cyan-400">Mymensingh</button>
+          </div>
+        </div>
+        <div id="map" class="w-full h-[460px] lg:flex-1 min-h-[430px] z-10"></div>
+        <!-- CLEAR MAP LEGEND -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold theme-muted px-1">
+          <span data-i18n="leg1">🔴 Critical</span>
+          <span data-i18n="leg2">🟠 High Risk</span>
+          <span data-i18n="leg3">🟢 Safe Bypass</span>
+          <span data-i18n="leg4">🟢 USSD</span>
+          <span data-i18n="leg5">🔵 Web</span>
+          <span data-i18n="leg6">🟡 Sensor</span>
+        </div>
+      </div>
+
+      <!-- RIGHT: 5-AGENT REASONING STREAM + APPLINK SMS LOG -->
+      <div class="lg:col-span-3 glass-panel rounded-2xl p-4 flex flex-col max-h-[680px] space-y-3">
+        <div>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-emerald-500 mb-1.5" data-i18n="agentHeader">🤖 Multi-Agent Reasoning</h2>
+          <div class="grid grid-cols-5 gap-1 text-[9px] font-extrabold text-center mb-1">
+            <div class="py-1 rounded-lg bg-cyan-500/15 text-cyan-500">1.Signal</div>
+            <div class="py-1 rounded-lg bg-emerald-500/15 text-emerald-500">2.Verify</div>
+            <div class="py-1 rounded-lg bg-indigo-500/15 text-indigo-400">3.Cluster</div>
+            <div class="py-1 rounded-lg bg-amber-500/15 text-amber-500">4.Predict</div>
+            <div class="py-1 rounded-lg bg-rose-500/15 text-rose-500">5.Respond</div>
+          </div>
+        </div>
+        <div id="agentFeed" class="space-y-2 overflow-y-auto pr-1 flex-1 text-xs"></div>
+        <div class="border-t border-slate-500/30 pt-3 h-40 flex flex-col">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-500 mb-2" data-i18n="smsHeader">📩 AppLink SMS Dispatches</h3>
+          <div id="smsFeed" class="space-y-1.5 overflow-y-auto pr-1 flex-1 text-[11px]"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING FIREFLY AI ASSISTANT (NAMED JUST "Firefly" + VOICE MIC + LISTEN) -->
+  <button onclick="toggleCopilot()"
+    class="fixed bottom-5 right-5 z-40 px-4 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-slate-950 font-black text-sm shadow-2xl shadow-amber-500/40 border border-white/40 hover:scale-105 transition flex items-center gap-2">
+    <img src="/beetle.png" alt="Firefly" class="w-6 h-6 object-contain" />
+    <span>Firefly</span>
+  </button>
+
+  <div id="copilotBox" class="hidden fixed bottom-20 right-5 z-50 w-[92vw] max-w-sm glass-panel rounded-3xl overflow-hidden border border-amber-400/50 shadow-2xl">
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-4 py-3 flex items-center justify-between border-b border-amber-400/30">
+      <div class="flex items-center gap-2.5">
+        <img src="/beetle.png" alt="Firefly" class="w-8 h-8 object-contain" />
+        <div>
+          <div class="font-black text-base text-white leading-tight">Firefly</div>
+          <div class="text-[11px] text-amber-300" data-i18n="copilotSub">Speak or type in Bangla, Banglish or English</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="clearCopilot()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-white font-bold" data-i18n="clearBtn">Clear</button>
+        <button onclick="toggleCopilot()" class="text-white font-bold px-2">✕</button>
+      </div>
+    </div>
+
+    <div id="copilotMsgs" class="h-64 overflow-y-auto p-3 space-y-2 text-xs theme-subcard">
+      <div class="theme-card rounded-2xl p-2.5 leading-relaxed" data-i18n="copilotWelcome">
+        Hi! I'm Firefly. Ask or tap the Mic 🎤 in Bangla, Banglish, or English—I'll tell you live hazards, safe roads, and how to stay safe!
+      </div>
+    </div>
+
+    <div class="px-3 py-1.5 theme-card flex flex-wrap gap-1.5">
+      <button onclick="quickCopilot('Agrabad theke GEC jabo kivabe?')" class="px-2 py-1 rounded-full bg-cyan-500/20 text-cyan-500 text-[10px] font-bold">নিরাপদ রাস্তা (Banglish)</button>
+      <button onclick="quickCopilot('আমার এলাকায় পানি উঠেছে, এখন কী করবো?')" class="px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold">পানি উঠেছে (বাংলা)</button>
+      <button onclick="quickCopilot('Which division has the highest risk right now?')" class="px-2 py-1 rounded-full bg-rose-500/20 text-rose-500 text-[10px] font-bold">Highest Risk?</button>
+    </div>
+
+    <form onsubmit="sendCopilot(event)" class="p-2.5 theme-card flex items-center gap-1.5">
+      <button type="button" onclick="startVoiceInput()" id="micBtn" title="Speak in Bangla or English"
+        class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-400 font-bold text-sm">🎤</button>
+      <input id="copilotInput" type="text" placeholder="বাংলা, Banglish or English..."
+        class="flex-1 px-3 py-1.5 rounded-xl theme-input text-xs focus:outline-none focus:border-amber-400" />
+      <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs" data-i18n="sendBtn">Send</button>
+    </form>
+  </div>
+
+  <!-- ARCHITECTURE / HOW IT WORKS MODAL (FULLY TRANSLATED IN BANGLA & ENGLISH) -->
+  <div id="archModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="theme-card border border-cyan-400/50 rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-extrabold text-cyan-500" data-i18n="archTitle">⚡ Firefly — How It Works</h3>
+        <button onclick="closeModal('archModal')" class="theme-muted hover:text-rose-500 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs leading-relaxed">
+        <div class="theme-subcard rounded-2xl p-3">
+          <b class="text-cyan-500" data-i18n="arch1Title">1. 5-Agent Collective AI:</b>
+          <span data-i18n="arch1Body">Collects Web, Offline USSD (*789#), SMS &amp; Sensor reports → Blocks spam/duplicates → Clusters nearby hazards → Predicts 20–60 min Cascade Failures → Draws Safe Bypass Routes &amp; sends SMS alerts.</span>
+        </div>
+        <div class="theme-subcard rounded-2xl p-3">
+          <b class="text-emerald-500" data-i18n="arch2Title">2. Works on Button Phones (Banglalink AppLink):</b>
+          <span data-i18n="arch2Body">No smartphone or internet needed! Citizens dial *789# (USSD), verify identity via OTP, subscribe for Tk 1/day SMS warnings (1-tap cancel), or use Tk 5 CaaS Priority Packs.</span>
+        </div>
+        <div class="theme-subcard rounded-2xl p-3">
+          <b class="text-amber-500" data-i18n="arch3Title">3. Easy for Everyone Across 8 Divisions:</b>
+          <span data-i18n="arch3Body">Covers all 8 divisions of Bangladesh with 1-tap Emoji buttons, Bangla Voice Speak/Listen, and clear visual maps (UN SDGs 9, 11, 13).</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USSD FEATURE PHONE SIMULATOR MODAL (*789#) -->
+  <div id="ussdModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="theme-card border-2 border-emerald-400/60 rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-extrabold text-emerald-500" data-i18n="ussdTitle">📟 Banglalink USSD (*789#)</span>
+        <button onclick="closeModal('ussdModal')" class="theme-muted hover:text-rose-500 font-bold">✕</button>
+      </div>
+      <p class="text-[11px] theme-muted" data-i18n="ussdSub">Zero-internet reporting from any button phone across all 8 divisions into Firefly.</p>
+      <div class="bg-emerald-950/90 border border-emerald-500/40 rounded-2xl p-3 font-mono text-xs text-emerald-200 min-h-[82px]" id="ussdScreen">
+        CON Welcome to Firefly (*789#)<br />Select division, zone &amp; hazard below to send offline USSD signal.
+      </div>
+      <div class="space-y-2 text-xs">
+        <input id="ussdPhone" type="text" value="8801911223344" placeholder="Button Phone Number"
+          class="w-full px-3 py-2 rounded-xl theme-input" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="ussdCity" onchange="populateUssdZones()" class="px-3 py-2 rounded-xl theme-input">
+            <option value="dhaka">Dhaka</option>
+            <option value="chattogram" selected>Chattogram</option>
+            <option value="rajshahi">Rajshahi</option>
+            <option value="khulna">Khulna</option>
+            <option value="sylhet">Sylhet</option>
+            <option value="barishal">Barishal</option>
+            <option value="rangpur">Rangpur</option>
+            <option value="mymensingh">Mymensingh</option>
+          </select>
+          <select id="ussdZone" class="px-3 py-2 rounded-xl theme-input"></select>
+        </div>
+        <select id="ussdType" class="w-full px-3 py-2 rounded-xl theme-input">
+          <option value="Flooding">1. Waterlogging / Flash Flood</option>
+          <option value="Road Block">2. Road Block / Accident</option>
+          <option value="Fire / Smoke">3. Fire / Gas Leak</option>
+          <option value="Power Outage">4. Power Grid Outage</option>
+          <option value="Cyclone / Tidal Surge">5. Cyclone / Tidal Surge</option>
+          <option value="Heatwave / Drought">6. Heatwave / Drought</option>
+          <option value="River Erosion">7. River Erosion / Landslide</option>
+        </select>
+        <button onclick="sendUssdSignal()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold" data-i18n="ussdSend">
+          Dial *789# &amp; Send USSD Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEB REPORT MODAL -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="theme-card border border-cyan-400/50 rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-extrabold text-cyan-500" data-i18n="repTitle">+ Submit Live Citizen Signal</span>
+        <button onclick="closeModal('reportModal')" class="theme-muted hover:text-rose-500 font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="repCity" class="px-3 py-2 rounded-xl theme-input">
+            <option value="Dhaka">Dhaka</option>
+            <option value="Chattogram" selected>Chattogram</option>
+            <option value="Rajshahi">Rajshahi</option>
+            <option value="Khulna">Khulna</option>
+            <option value="Sylhet">Sylhet</option>
+            <option value="Barishal">Barishal</option>
+            <option value="Rangpur">Rangpur</option>
+            <option value="Mymensingh">Mymensingh</option>
+          </select>
+          <select id="repType" class="px-3 py-2 rounded-xl theme-input">
+            <option value="Flooding">Flooding / Waterlogging</option>
+            <option value="Road Block">Road Block / Ambulance Trap</option>
+            <option value="Fire / Smoke">Fire / Smoke / Gas</option>
+            <option value="Power Outage">Power Outage / Transformer</option>
+            <option value="Cyclone / Tidal Surge">Cyclone / Tidal Surge</option>
+            <option value="Heatwave / Drought">Heatwave / Drought</option>
+            <option value="River Erosion">River Erosion / Landslide</option>
+          </select>
+        </div>
+        <input id="repArea" type="text" placeholder="Area / Landmark (e.g. GEC Circle)"
+          class="w-full px-3 py-2 rounded-xl theme-input" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="repLat" type="number" step="0.0001" value="22.3591" class="px-3 py-2 rounded-xl theme-input" />
+          <input id="repLng" type="number" step="0.0001" value="91.8215" class="px-3 py-2 rounded-xl theme-input" />
+        </div>
+        <textarea id="repDesc" rows="2" placeholder="Describe what you see..."
+          class="w-full px-3 py-2 rounded-xl theme-input"></textarea>
+        <button onclick="submitWebReport()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold" data-i18n="repSubmit">
+          Send to 5-Agent Pipeline
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTP MODAL -->
+  <div id="otpModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="theme-card border border-amber-400/50 rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-extrabold text-amber-500">Banglalink AppLink OTP</span>
+        <button onclick="closeModal('otpModal')" class="theme-muted hover:text-rose-500 font-bold">✕</button>
+      </div>
+      <p id="otpText" class="text-xs theme-muted" data-i18n="otpDesc">Enter 6-digit OTP (use 123456 in sandbox mode) to verify identity &amp; activate Tk 1/day Area Alerts.</p>
+      <input id="otpInput" type="text" placeholder="123456" class="w-full px-3 py-2 rounded-xl theme-input text-center font-bold tracking-widest" />
+      <button onclick="verifyOtp()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs" data-i18n="otpVerifyBtn">Verify &amp; Activate</button>
+    </div>
+  </div>
+
+  <script>
+    let stateData = null;
+    let map = null;
+    let mapLayerGroup = null;
+    let isPro = localStorage.getItem('pg_pro') === 'true';
+    let currentTheme = localStorage.getItem('pg_theme') || 'dark';
+    let currentLang = localStorage.getItem('pg_lang') || 'en';
+    let chatHistory = [];
+    let otpRef = '';
+
+    const I18N = {
+      en: {
+        agentsOnline: '5 AGENTS • 8 DIVISIONS',
+        subtitle: 'Every Signal Lights the Way • All-Bangladesh Safety Network',
+        howBtn: 'ℹ️ How It Works',
+        caasBtn: '⚡ Priority Pack (CaaS ৳5)',
+        easyTitle: '🆘 1-Tap Easy Report:',
+        easyFlood: '🌊 Flood / পানি',
+        easyFire: '🔥 Fire / আগুন',
+        easyRoad: '🚑 Road Block / জ্যাম',
+        easyPower: '⚡ Power / বিদ্যুৎ',
+        simTitle: '🎬 Crisis Simulator:',
+        simAllBd: '🇧🇩 All-BD Monsoon Surge',
+        simCtg: '🌊 Flash Flood Cascade',
+        simDhk: '🚑 Emergency Corridor Block',
+        simFire: '🔥 Fire & Grid Cascade',
+        resetBtn: '↺ Reset',
+        ussdBtn: '📟 Offline USSD (*789#)',
+        reportBtn: '+ Detailed Report',
+        kpi1: 'Signals Processed',
+        kpi1Sub: 'Multi-source ingestion',
+        kpi2: 'Active Incidents',
+        kpi2Sub: 'Auto-clustered zones',
+        kpi3: 'Offline USSD Reports',
+        kpi3Sub: 'Zero-internet button phones',
+        kpi4: 'AppLink SMS Sent',
+        kpi4Sub: 'Geo-fenced alerts',
+        kpi5: 'Spam/Dups Filtered',
+        kpi5Sub: 'AI Verification Agent',
+        kpi6: 'CaaS Revenue',
+        kpi6Sub: 'Micro-billing active',
+        incHeader: '🚨 Emerging Incidents',
+        mapHeader: '🗺️ Live All-BD Map',
+        mapSub: 'Click anywhere on map to report • Green dashed = AI Safe Bypass',
+        allBdBtn: '🇧🇩 All BD',
+        leg1: '🔴 Critical',
+        leg2: '🟠 High Risk',
+        leg3: '🟢 Safe Bypass',
+        leg4: '🟢 USSD',
+        leg5: '🔵 Web',
+        leg6: '🟡 Sensor',
+        agentHeader: '🤖 Multi-Agent Reasoning',
+        smsHeader: '📩 AppLink SMS Dispatches',
+        copilotSub: 'Speak or type in Bangla, Banglish or English',
+        clearBtn: 'Clear',
+        copilotWelcome: "Hi! I'm Firefly. Ask or tap the Mic 🎤 in Bangla, Banglish, or English—I'll tell you live hazards, safe roads, and how to stay safe!",
+        sendBtn: 'Send',
+        archTitle: '⚡ Firefly — How It Works',
+        arch1Title: '1. 5-Agent Collective AI: ',
+        arch1Body: 'Collects Web, Offline USSD (*789#), SMS & Sensor reports → Blocks spam/duplicates → Clusters nearby hazards → Predicts 20–60 min Cascade Failures → Draws Safe Bypass Routes & sends SMS alerts.',
+        arch2Title: '2. Works on Button Phones (Banglalink AppLink): ',
+        arch2Body: 'No smartphone or internet needed! Citizens dial *789# (USSD), verify identity via OTP, subscribe for Tk 1/day SMS warnings (1-tap cancel), or use Tk 5 CaaS Priority Packs.',
+        arch3Title: '3. Easy for Everyone Across 8 Divisions: ',
+        arch3Body: 'Covers all 8 divisions of Bangladesh with 1-tap Emoji buttons, Bangla Voice Speak/Listen, and clear visual maps (UN SDGs 9, 11, 13).',
+        ussdTitle: '📟 Banglalink USSD (*789#)',
+        ussdSub: 'Zero-internet reporting from any button phone across all 8 divisions into Firefly.',
+        ussdSend: 'Dial *789# & Send USSD Report',
+        repTitle: '+ Submit Live Citizen Signal',
+        repSubmit: 'Send to 5-Agent Pipeline',
+        otpDesc: 'Enter 6-digit OTP (use 123456 in sandbox mode) to verify identity & activate Tk 1/day Area Alerts.',
+        otpVerifyBtn: 'Verify & Activate',
+        proFree: 'Citizen Free',
+        proActive: '⭐ Verified Responder Pro',
+        verifyBtn: 'Verify & Pro (OTP)',
+        cancelBtn: 'Cancel Pro',
+        cascadeLabel: '⚡ Cascade Forecast:',
+        actionLabel: 'Action:',
+        focusBtn: '📍 Focus',
+        listenBtn: '🔊 Listen',
+        sendSmsBtn: '📩 Send SMS',
+        dispatchBtn: '🚒 Dispatch Unit',
+        resolveBtn: '✓ Mark Resolved'
+      },
+      bn: {
+        agentsOnline: '৫ এজেন্ট • ৮ বিভাগ',
+        subtitle: 'প্রতিটি সংকেত পথ দেখায় • সারা বাংলাদেশ নিরাপত্তা নেটওয়ার্ক',
+        howBtn: 'ℹ️ কীভাবে কাজ করে',
+        caasBtn: '⚡ প্রায়োরিটি প্যাক (CaaS ৳৫)',
+        easyTitle: '🆘 ১-ট্যাপ সহজ রিপোর্ট:',
+        easyFlood: '🌊 বন্যা / পানি',
+        easyFire: '🔥 আগুন / ধোঁয়া',
+        easyRoad: '🚑 রাস্তা বন্ধ / জ্যাম',
+        easyPower: '⚡ বিদ্যুৎ নেই',
+        simTitle: '🎬 ক্রাইসিস সিমুলেটর:',
+        simAllBd: '🇧🇩 সারা দেশ বর্ষা সতর্কতা',
+        simCtg: '🌊 আকস্মিক বন্যা ক্যাসকেড',
+        simDhk: '🚑 জরুরি সড়ক অবরোধ',
+        simFire: '🔥 আগুন ও বিদ্যুৎ ঝুঁকি',
+        resetBtn: '↺ রিসেট',
+        ussdBtn: '📟 অফলাইন USSD (*789#)',
+        reportBtn: '+ বিস্তারিত রিপোর্ট',
+        kpi1: 'মোট সিগন্যাল',
+        kpi1Sub: 'সব উৎস থেকে প্রাপ্ত',
+        kpi2: 'চলমান বিপদ',
+        kpi2Sub: 'স্বয়ংক্রিয় ক্লাস্টার',
+        kpi3: 'অফলাইন USSD রিপোর্ট',
+        kpi3Sub: 'ইন্টারনেট ছাড়া বাটন ফোন',
+        kpi4: 'AppLink SMS পাঠানো',
+        kpi4Sub: 'এলাকাভিত্তিক সতর্কতা',
+        kpi5: 'ভুয়া/ডুপ্লিকেট ফিল্টার',
+        kpi5Sub: 'AI যাচাইকরণ এজেন্ট',
+        kpi6: 'CaaS আয়',
+        kpi6Sub: 'মাইক্রো-বিলিং সক্রিয়',
+        incHeader: '🚨 শনাক্তকৃত বিপদসমূহ',
+        mapHeader: '🗺️ লাইভ সারা বাংলাদেশ ম্যাপ',
+        mapSub: 'ম্যাপের যেকোনো জায়গায় ক্লিক করে রিপোর্ট দিন • সবুজ লাইন = নিরাপদ বাইপাস',
+        allBdBtn: '🇧🇩 সারা দেশ',
+        leg1: '🔴 মারাত্মক',
+        leg2: '🟠 উচ্চ ঝুঁকি',
+        leg3: '🟢 নিরাপদ রাস্তা',
+        leg4: '🟢 USSD',
+        leg5: '🔵 ওয়েব',
+        leg6: '🟡 সেন্সর',
+        agentHeader: '🤖 ৫-এজেন্ট AI বিশ্লেষণ',
+        smsHeader: '📩 AppLink SMS সতর্কবার্তা',
+        copilotSub: 'বাংলা, বাংলিশ বা ইংরেজিতে লিখুন বা 🎤 বলুন',
+        clearBtn: 'মুছুন',
+        copilotWelcome: 'হ্যালো! আমি Firefly। বাংলা, বাংলিশ বা ইংরেজিতে লিখুন অথবা 🎤 মাইক বাটনে চাপ দিয়ে কথা বলুন—আমি লাইভ বিপদ ও নিরাপদ রাস্তা বলে দেবো!',
+        sendBtn: 'পাঠান',
+        archTitle: '⚡ Firefly — কীভাবে কাজ করে',
+        arch1Title: '১. ৫টি স্বয়ংক্রিয় AI এজেন্ট: ',
+        arch1Body: 'ওয়েব, অফলাইন USSD (*789#), SMS ও সেন্সর থেকে তথ্য নেয় → ভুয়া/ডুপ্লিকেট রিপোর্ট বাদ দেয় → ২.২ কিমি এলাকার বিপদ একসাথে জুড়ে দেয় → পরবর্তী ২০–৬০ মিনিটের ঝুঁকি অনুমান করে → নিরাপদ বাইপাস রাস্তা এঁকে SMS সতর্কবার্তা পাঠায়।',
+        arch2Title: '২. বাটন ফোনেও চলে (Banglalink AppLink): ',
+        arch2Body: 'ইন্টারনেট বা স্মার্টফোন না থাকলেও চলবে! *789# ডায়াল করে রিপোর্ট দেওয়া যায়, OTP দিয়ে পরিচয় নিশ্চিত করা যায় এবং দৈনিক ১ টাকায় SMS অ্যালার্ট ও ৫ টাকায় প্রায়োরিটি প্যাক নেওয়া যায়।',
+        arch3Title: '৩. শিক্ষিত ও সাধারণ সবার জন্য সহজ: ',
+        arch3Body: 'সারা বাংলাদেশের ৮ বিভাগেই ১-ট্যাপ ছবি/ইমোজি বাটন, বাংলায় ভয়েস দিয়ে প্রশ্ন করা ও শোনা (🔊), এবং সহজ ম্যাপ সুবিধা রয়েছে।',
+        ussdTitle: '📟 বাংলালিংক USSD (*789#)',
+        ussdSub: 'ইন্টারনেট ছাড়াই যেকোনো বাটন ফোন থেকে ৮ বিভাগের রিপোর্ট সরাসরি Firefly-তে পাঠান।',
+        ussdSend: '*789# ডায়াল করে রিপোর্ট পাঠান',
+        repTitle: '+ লাইভ নাগরিক রিপোর্ট দিন',
+        repSubmit: '৫-এজেন্ট সিস্টেমে পাঠান',
+        otpDesc: 'দৈনিক ১ টাকায় এলাকাভিত্তিক সতর্কতা চালু করতে ৬-সংখ্যার OTP দিন (ডেমো কোড: 123456)।',
+        otpVerifyBtn: 'ভেরিফাই ও চালু করুন',
+        proFree: 'ফ্রি নাগরিক',
+        proActive: '⭐ ভেরিফায়েড রেসপন্ডার প্রো',
+        verifyBtn: 'OTP ভেরিফাই ও প্রো',
+        cancelBtn: 'প্রো বাতিল করুন',
+        cascadeLabel: '⚡ পরবর্তী ঝুঁকি (Cascade):',
+        actionLabel: 'করণীয়:',
+        focusBtn: '📍 ম্যাপে দেখুন',
+        listenBtn: '🔊 শুনুন',
+        sendSmsBtn: '📩 SMS পাঠান',
+        dispatchBtn: '🚒 টিম পাঠান',
+        resolveBtn: '✓ সমাধান হয়েছে'
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      if (currentTheme === 'dark') {
+        document.getElementById('themeIcon').textContent = '☀️';
+        document.getElementById('themeLabel').textContent = currentLang === 'bn' ? 'লাইট' : 'Light';
+      } else {
+        document.getElementById('themeIcon').textContent = '🌙';
+        document.getElementById('themeLabel').textContent = currentLang === 'bn' ? 'ডার্ক' : 'Dark';
+      }
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('pg_theme', currentTheme);
+      applyTheme();
+    }
+
+    function applyLang() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+      if (currentLang === 'en') {
+        document.getElementById('langIcon').textContent = '🇧🇩';
+        document.getElementById('langLabel').textContent = 'বাংলা';
+      } else {
+        document.getElementById('langIcon').textContent = '🇬🇧';
+        document.getElementById('langLabel').textContent = 'English';
+      }
+      applyTheme();
+      updateProUI();
+      if (stateData) renderIncidents();
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'en' ? 'bn' : 'en';
+      localStorage.setItem('pg_lang', currentLang);
+      applyLang();
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return alert('Voice playback not supported in this browser.');
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text || '').replace(/[*#]/g, ''));
+      utter.lang = /[\u0980-\u09FF]/.test(text) ? 'bn-BD' : 'en-US';
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Voice mic works in Chrome/Edge!');
+      const rec = new SR();
+      rec.lang = currentLang === 'bn' ? 'bn-BD' : 'en-US';
+      const micBtn = document.getElementById('micBtn');
+      micBtn.textContent = '🔴';
+      rec.onresult = (e) => {
+        document.getElementById('copilotInput').value = e.results[0][0].transcript;
+        micBtn.textContent = '🎤';
+        sendCopilot(new Event('submit'));
+      };
+      rec.onerror = () => { micBtn.textContent = '🎤'; };
+      rec.onend = () => { micBtn.textContent = '🎤'; };
+      rec.start();
+    }
+
+    async function quickVisualReport(type) {
+      const divFilter = document.getElementById('divisionFilter')?.value || 'ALL';
+      const cityKey = divFilter === 'ALL' ? 'dhaka' : divFilter.toLowerCase();
+      const c = stateData?.cities?.[cityKey] || stateData?.cities?.dhaka;
+      const z = c?.zones?.[0] || { name: 'Central Area', lat: 23.7561, lng: 90.3872 };
+      const phone = document.getElementById('phoneInput').value.trim();
+
+      await fetch('/api/signals', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city: c?.name || 'Dhaka',
+          type,
+          area: z.name,
+          lat: z.lat + (Math.random() - 0.5) * 0.004,
+          lng: z.lng + (Math.random() - 0.5) * 0.004,
+          source: 'Web',
+          phone,
+          description: `1-Tap Easy Report (${type})`
+        })
+      });
+      await refreshState();
+      if (c) focusCity(cityKey);
+    }
+
+    function initMap() {
+      map = L.map('map').setView([23.685, 90.3563], 7);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+      }).addTo(map);
+      mapLayerGroup = L.layerGroup().addTo(map);
+
+      map.on('click', (e) => {
+        document.getElementById('repLat').value = e.latlng.lat.toFixed(4);
+        document.getElementById('repLng').value = e.latlng.lng.toFixed(4);
+        document.getElementById('repArea').value = `Pin (${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)})`;
+        openModal('reportModal');
+      });
+    }
+
+    function updateProUI() {
+      const badge = document.getElementById('proBadge');
+      const btn = document.getElementById('proBtn');
+      if (isPro) {
+        badge.textContent = t('proActive');
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-400 text-slate-950';
+        btn.textContent = t('cancelBtn');
+        btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 text-white shadow';
+      } else {
+        badge.textContent = t('proFree');
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold theme-card';
+        btn.textContent = t('verifyBtn');
+        btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow';
+      }
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch('/api/state');
+        stateData = await res.json();
+        renderAll();
+      } catch (e) { }
+    }
+
+    function renderAll() {
+      if (!stateData) return;
+      const m = stateData.metrics;
+      document.getElementById('kpiSignals').textContent = m.signalsProcessed;
+      document.getElementById('kpiIncidents').textContent = stateData.incidents.filter(i => i.status !== 'Resolved').length;
+      document.getElementById('kpiUssd').textContent = m.ussdReports;
+      document.getElementById('kpiSms').textContent = m.smsAlertsSent;
+      document.getElementById('kpiDups').textContent = m.duplicatesFiltered;
+      document.getElementById('kpiCaas').textContent = `৳${m.caasRevenueTk}`;
+      document.getElementById('weatherPill').textContent = `${stateData.weather.city}: ${stateData.weather.rainfallMmHr}mm/h`;
+
+      renderIncidents();
+      renderMap();
+      renderAgentFeed();
+      renderSmsFeed();
+      populateUssdZones();
+    }
+
+    function severityStyle(sev) {
+      if (sev === 'Critical') return 'bg-rose-500/20 text-rose-500 border-rose-500/40';
+      if (sev === 'High') return 'bg-amber-500/20 text-amber-500 border-amber-500/40';
+      return 'bg-cyan-500/20 text-cyan-500 border-cyan-500/40';
+    }
+
+    function severityAccent(sev) {
+      if (sev === 'Critical') return 'border-l-4 border-l-rose-500';
+      if (sev === 'High') return 'border-l-4 border-l-amber-500';
+      return 'border-l-4 border-l-cyan-500';
+    }
+
+    function renderIncidents() {
+      const el = document.getElementById('incidentList');
+      const divFilter = document.getElementById('divisionFilter')?.value || 'ALL';
+      const sevFilter = document.getElementById('severityFilter')?.value || 'ALL';
+      const list = (stateData?.incidents || []).filter(i =>
+        (divFilter === 'ALL' || i.city === divFilter) &&
+        (sevFilter === 'ALL' || i.severity === sevFilter)
+      );
+
+      if (!list.length) {
+        el.innerHTML = `<div class="text-xs theme-muted text-center py-8">No matching incidents. Try Reset or click the map!</div>`;
+        return;
+      }
+      el.innerHTML = list.map(inc => {
+        const spokenSummary = `${inc.city}: ${inc.title}. Severity ${inc.severity}. ${inc.recommendedAction}`.replace(/'/g, '');
+        return `
+        <div class="rounded-2xl p-3.5 theme-card ${severityAccent(inc.severity)} space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-500 mb-1">${inc.city}</span>
+              <div class="text-xs font-extrabold theme-heading">${inc.title}</div>
+              <div class="text-[11px] theme-muted mt-0.5">${inc.signalCount} signals • ${inc.confidence}% AI confidence • <b class="text-cyan-500">${inc.status}</b></div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${severityStyle(inc.severity)}">${inc.severity}</span>
+          </div>
+
+          <div class="theme-subcard rounded-xl p-2 space-y-1 text-[11px]">
+            <div class="font-bold text-amber-500">${t('cascadeLabel')}</div>
+            ${inc.cascadeChain.map(step => `<div>• ${step}</div>`).join('')}
+          </div>
+
+          <div class="text-[11px] text-emerald-600 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-2">
+            <b>${t('actionLabel')}</b> ${inc.recommendedAction}
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button onclick="flyToIncident(${inc.lat}, ${inc.lng})" class="px-2.5 py-1 rounded-lg theme-subcard hover:border-cyan-400 text-[11px] font-bold text-cyan-500">${t('focusBtn')}</button>
+            <button onclick="speakText('${spokenSummary}')" class="px-2.5 py-1 rounded-lg theme-subcard hover:border-emerald-400 text-[11px] font-bold text-emerald-500">${t('listenBtn')}</button>
+            <button onclick="dispatchSmsForIncident('${inc.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-[11px] font-bold text-amber-600 dark:text-amber-300">${t('sendSmsBtn')}</button>
+            <button onclick="updateIncidentStatus('${inc.id}', '${inc.status === 'Dispatched' ? 'Resolved' : 'Dispatched'}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 text-[11px] font-bold text-indigo-500">
+              ${inc.status === 'Dispatched' ? t('resolveBtn') : t('dispatchBtn')}
+            </button>
+          </div>
+        </div>
+      `;}).join('');
+    }
+
+    function renderMap() {
+      if (!mapLayerGroup || !stateData) return;
+      mapLayerGroup.clearLayers();
+
+      stateData.incidents.forEach(inc => {
+        if (inc.status === 'Resolved') return;
+        const color = inc.severity === 'Critical' ? '#f43f5e' : inc.severity === 'High' ? '#f59e0b' : '#0ea5e9';
+        L.circle([inc.lat, inc.lng], {
+          color,
+          fillColor: color,
+          fillOpacity: 0.24,
+          radius: inc.radiusM || 600,
+          weight: 2
+        }).bindPopup(`<b>[${inc.city}] ${inc.title}</b><br/>Severity: ${inc.severity} (${inc.confidence}%)<br/>Signals: ${inc.signalCount}`).addTo(mapLayerGroup);
+
+        if (Array.isArray(inc.safeRoute) && inc.safeRoute.length) {
+          L.polyline(inc.safeRoute, { color: '#10b981', weight: 4, dashArray: '8, 6' })
+            .bindPopup(`<b>Firefly Safe Bypass</b><br/>Avoids ${inc.areas[0]}`)
+            .addTo(mapLayerGroup);
+        }
+      });
+
+      stateData.signals.forEach(sig => {
+        L.circleMarker([sig.lat, sig.lng], {
+          radius: 5,
+          color: '#ffffff',
+          fillColor: sig.source === 'USSD' ? '#10b981' : sig.source === 'Sensor' ? '#f59e0b' : '#0ea5e9',
+          fillOpacity: 0.95,
+          weight: 1.5
+        }).bindPopup(`<b>[${sig.city} • ${sig.source}] ${sig.type}</b><br/>${sig.area}<br/>Trust: ${Math.round(sig.trustScore * 100)}%`).addTo(mapLayerGroup);
+      });
+    }
+
+    function renderAgentFeed() {
+      const el = document.getElementById('agentFeed');
+      el.innerHTML = stateData.agentLogs.map(log => {
+        const badge = log.level === 'danger' ? 'text-rose-500' : log.level === 'warn' ? 'text-amber-500' : log.level === 'success' ? 'text-emerald-500' : 'text-cyan-500';
+        return `
+          <div class="rounded-xl p-2 theme-card">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold ${badge}">${log.agentName}</span>
+              <span class="text-[10px] theme-muted">${new Date(log.timestamp).toLocaleTimeString()}</span>
+            </div>
+            <div class="mt-0.5 leading-snug">${log.message}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSmsFeed() {
+      const el = document.getElementById('smsFeed');
+      if (!stateData.smsHistory.length) {
+        el.innerHTML = `<div class="theme-muted">No SMS alerts dispatched yet.</div>`;
+        return;
+      }
+      el.innerHTML = stateData.smsHistory.map(s => `
+        <div class="rounded-lg p-2 bg-amber-500/15 border border-amber-500/30">
+          <div class="font-bold text-amber-500">[${s.mode}] → ${s.recipientCount} subscriber(s)</div>
+          <div class="truncate">${s.message}</div>
+        </div>`).join('');
+    }
+
+    function focusCity(key) {
+      const c = stateData?.cities?.[key];
+      if (c && map) map.flyTo(c.center, c.zoom);
+    }
+
+    function flyToIncident(lat, lng) {
+      if (map) map.flyTo([lat, lng], 14);
+    }
+
+    async function runSimulation(scenario) {
+      const division = document.getElementById('divisionFilter')?.value || 'ALL';
+      const res = await fetch(`/api/simulate/${scenario}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ division })
+      });
+      const data = await res.json();
+      await refreshState();
+      if (data.city) focusCity(data.city);
+    }
+
+    async function resetSystem() {
+      await fetch('/api/reset', { method: 'POST' });
+      await refreshState();
+      focusCity('all_bd');
+    }
+
+    async function updateIncidentStatus(id, status) {
+      await fetch(`/api/incidents/${id}/dispatch`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      await refreshState();
+    }
+
+    async function dispatchSmsForIncident(id) {
+      const inc = stateData.incidents.find(i => i.id === id);
+      const phone = document.getElementById('phoneInput').value.trim();
+      const res = await fetch('/api/sms/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, incidentId: id, message: `Firefly [${inc?.city} • ${inc?.severity}]: ${inc?.title}. ${inc?.recommendedAction}` })
+      });
+      const data = await res.json();
+      await refreshState();
+      alert(data.statusDetail);
+    }
+
+    function populateUssdZones() {
+      if (!stateData) return;
+      const cityKey = document.getElementById('ussdCity').value;
+      const zones = stateData.cities[cityKey]?.zones || [];
+      const sel = document.getElementById('ussdZone');
+      const prev = sel.value;
+      sel.innerHTML = zones.map((z, idx) => `<option value="${idx}">${z.name}</option>`).join('');
+      if (prev && prev < zones.length) sel.value = prev;
+    }
+
+    async function sendUssdSignal() {
+      const phone = document.getElementById('ussdPhone').value.trim();
+      const city = document.getElementById('ussdCity').value;
+      const zoneIndex = document.getElementById('ussdZone').value;
+      const type = document.getElementById('ussdType').value;
+      const res = await fetch('/api/ussd/simulate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, city, zoneIndex, type })
+      });
+      const data = await res.json();
+      document.getElementById('ussdScreen').innerHTML = String(data.ussdReply || '').replace(/\n/g, '<br/>');
+      await refreshState();
+      focusCity(city);
+    }
+
+    async function submitWebReport() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const payload = {
+        city: document.getElementById('repCity').value,
+        type: document.getElementById('repType').value,
+        area: document.getElementById('repArea').value || 'Reported Landmark',
+        lat: parseFloat(document.getElementById('repLat').value),
+        lng: parseFloat(document.getElementById('repLng').value),
+        description: document.getElementById('repDesc').value,
+        source: 'Web',
+        phone
+      };
+      await fetch('/api/signals', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      closeModal('reportModal');
+      await refreshState();
+    }
+
+    async function handleProAction() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      if (isPro) {
+        const res = await fetch('/api/subscription/unsubscribe', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone })
+        });
+        const d = await res.json();
+        isPro = false;
+        localStorage.removeItem('pg_pro');
+        updateProUI();
+        await refreshState();
+        alert(d.statusDetail);
+      } else {
+        if (!phone) return alert('Enter your Banglalink number first!');
+        const res = await fetch('/api/otp/request', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone })
+        });
+        const d = await res.json();
+        otpRef = d.referenceNo || '';
+        openModal('otpModal');
+      }
+    }
+
+    async function verifyOtp() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const otp = document.getElementById('otpInput').value.trim() || '123456';
+      const res = await fetch('/api/otp/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, referenceNo: otpRef, otp })
+      });
+      const d = await res.json();
+      if (d.statusCode === 'S1000') {
+        isPro = true;
+        localStorage.setItem('pg_pro', 'true');
+        updateProUI();
+        closeModal('otpModal');
+        await refreshState();
+        alert(d.statusDetail);
+      } else alert(d.statusDetail || 'Invalid OTP');
+    }
+
+    async function triggerCaasPack() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const res = await fetch('/api/caas/charge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, amount: '5.00', purpose: 'Institutional Priority Alert Pack' })
+      });
+      const d = await res.json();
+      await refreshState();
+      alert(d.statusDetail);
+    }
+
+    function toggleCopilot() { document.getElementById('copilotBox').classList.toggle('hidden'); }
+    function clearCopilot() {
+      chatHistory = [];
+      document.getElementById('copilotMsgs').innerHTML = `<div class="theme-card rounded-2xl p-2.5 leading-relaxed">${t('copilotWelcome')}</div>`;
+    }
+    function quickCopilot(q) { document.getElementById('copilotInput').value = q; sendCopilot(new Event('submit')); }
+
+    async function sendCopilot(e) {
+      e.preventDefault();
+      const inp = document.getElementById('copilotInput');
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = '';
+      const box = document.getElementById('copilotMsgs');
+      box.innerHTML += `<div class="ml-auto max-w-[85%] bg-indigo-600 text-white rounded-2xl p-2.5">${msg}</div>`;
+      const typingId = 'ffType_' + Date.now();
+      box.innerHTML += `<div id="${typingId}" class="max-w-[75%] theme-card rounded-2xl p-2 text-[11px] text-amber-400 font-bold">✨ Firefly is thinking...</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      const res = await fetch('/api/copilot', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: currentLang === 'bn' && !/[\u0980-\u09FF]/.test(msg) ? `[Reply in Bangla] ${msg}` : msg, lang: currentLang, history: chatHistory })
+      });
+      const data = await res.json();
+      document.getElementById(typingId)?.remove();
+      const replyText = data.reply || '';
+      chatHistory.push({ role: 'user', text: msg }, { role: 'model', text: replyText });
+
+      const formatted = String(replyText).replace(/\*\*(.*?)\*\*/g, '<b class="text-amber-400">$1</b>').replace(/\n/g, '<br/>');
+      const cleanSpeech = replyText.replace(/['"`]/g, '');
+      box.innerHTML += `
+        <div class="max-w-[94%] theme-card rounded-2xl p-2.5 leading-relaxed space-y-1.5">
+          <div>${formatted}</div>
+          <button onclick="speakText('${cleanSpeech}')" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">🔊 ${t('listenBtn')}</button>
+        </div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    initMap();
+    applyLang();
+    refreshState();
+    setInterval(refreshState, 5000);
+  </script>
+</body>
+
+</html>
